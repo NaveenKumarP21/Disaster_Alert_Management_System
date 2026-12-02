@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>Admin Command Console | AegisAlert</title>
+  <script>
+    (function () {
+      var savedTheme = localStorage.getItem("aegis-theme") || "light";
+      document.documentElement.setAttribute("data-theme", savedTheme);
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/logo.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body data-initial-tab="{{ initial_tab|default('overview') }}">
+<div class="admin-sidebar-backdrop" id="adminSidebarBackdrop"></div>
+
+  <div class="admin-shell">
+    <!-- Left Command Sidebar -->
+    <aside class="admin-sidebar" id="adminSidebar">
+      <div class="admin-sidebar-brand">
+        <div class="d-flex align-items-center justify-content-between">
+          <a href="{{ url_for('pages.admin_dashboard_page') }}" class="d-flex align-items-center gap-2 text-decoration-none text-white">
+            <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="AegisAlert Logo" width="32" height="32">
+            <div>
+              <div class="fw-bold lh-1">AegisAlert</div>
+              <div class="small text-warning" style="font-size: 0.7rem; letter-spacing: 0.06em;">ADMIN PANEL</div>
+            </div>
+          </a>
+          <button type="button" class="btn btn-sm btn-outline-light d-lg-none" id="closeSidebarBtn" aria-label="Close menu">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="p-3 flex-grow-1 d-flex flex-column gap-1 overflow-auto">
+        <div class="text-uppercase text-secondary fw-bold px-2 mb-1" style="font-size: 0.7rem; letter-spacing: 0.08em;">
+          Command Modules
+        </div>
+
+        <button type="button" class="admin-nav-btn" data-admin-tab="overview">
+          <span><i class="bi bi-grid-1x2-fill me-2"></i>Overview &amp; Analytics</span>
+        </button>
+
+        <button type="button" class="admin-nav-btn" data-admin-tab="alerts">
+          <span><i class="bi bi-broadcast-pin me-2"></i>Disaster Alerts</span>
+          <span class="badge bg-danger bg-opacity-75 rounded-pill font-mono" id="sidebarActiveAlertsBadge">0</span>
+        </button>
+
+        <button type="button" class="admin-nav-btn" data-admin-tab="reports">
+          <span><i class="bi bi-clipboard2-check-fill me-2"></i>Disaster Reports</span>
+          <span class="badge bg-warning text-dark rounded-pill font-mono" id="sidebarPendingReportsBadge">0</span>
+        </button>
+
+        <button type="button" class="admin-nav-btn" data-admin-tab="users">
+          <span><i class="bi bi-people-fill me-2"></i>User Accounts</span>
+          <span class="badge bg-secondary rounded-pill font-mono" id="sidebarUsersBadge">0</span>
+        </button>
+
+        <button type="button" class="admin-nav-btn" data-admin-tab="contacts">
+          <span><i class="bi bi-telephone-inbound-fill me-2"></i>Emergency Contacts</span>
+          <span class="badge bg-info text-dark rounded-pill font-mono" id="sidebarContactsBadge">0</span>
+        </button>
+
+        <button type="button" class="admin-nav-btn" data-admin-tab="guidelines">
+          <span><i class="bi bi-shield-check me-2"></i>Safety Guidelines</span>
+          <span class="badge bg-success rounded-pill font-mono" id="sidebarGuidelinesBadge">0</span>
+        </button>
+
+        <hr class="border-secondary border-opacity-25 my-3">
+
+        <div class="text-uppercase text-secondary fw-bold px-2 mb-1" style="font-size: 0.7rem; letter-spacing: 0.08em;">
+          Public Portal
+        </div>
+        <a href="{{ url_for('pages.alerts_page') }}" class="admin-nav-btn text-decoration-none">
+          <span><i class="bi bi-box-arrow-up-right me-2"></i>Public Alert Feed</span>
+        </a>
+        <a href="{{ url_for('pages.home_page') }}" class="admin-nav-btn text-decoration-none">
+          <span><i class="bi bi-house-door me-2"></i>Public Home Page</span>
+        </a>
+      </div>
+
+      <div class="p-3 border-top border-secondary border-opacity-25 bg-black bg-opacity-25">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <div class="rounded-circle bg-warning text-dark fw-bold d-flex align-items-center justify-content-center"
+               style="width: 36px; height: 36px; flex-shrink: 0;">
+            <i class="bi bi-shield-lock-fill"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="fw-semibold text-white small text-truncate">{{ current_user.full_name }}</div>
+            <div class="text-secondary text-truncate" style="font-size: 0.74rem;">{{ current_user.email }}</div>
+          </div>
+        </div>
+        <a href="{{ url_for('pages.admin_logout_page') }}" class="btn btn-sm btn-outline-danger w-100">
+          <i class="bi bi-box-arrow-right me-1"></i>Admin Logout
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Console Area -->
+    <div class="admin-main">
+      <!-- Top Command Bar -->
+      <header class="admin-topbar d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" class="btn btn-outline-secondary btn-sm d-lg-none" id="openSidebarBtn" aria-label="Open menu">
+            <i class="bi bi-list fs-5"></i>
+          </button>
+          <div>
+            <h1 class="h5 fw-bold mb-0" id="consoleSectionTitle">Operations Overview</h1>
+            <div class="small text-secondary" id="consoleSectionSubtitle">
+              Unified disaster alerts, citizen report triage, and system governance
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary theme-toggle-btn" id="themeToggleBtn"
+                  title="Toggle Light/Dark Theme" aria-label="Toggle Light/Dark Theme">
+            <i class="bi bi-moon-stars-fill" id="themeToggleIcon"></i>
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-warning text-dark fw-semibold" id="quickPendingJumpBtn">
+            <i class="bi bi-hourglass-split me-1"></i>Pending: <span class="font-mono" id="topbarPendingCount">0</span>
+          </button>
+          <button type="button" class="btn btn-sm btn-teal fw-semibold" id="topbarNewAlertBtn">
+            <i class="bi bi-plus-lg me-1"></i>New Alert
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" id="topbarRefreshBtn" title="Refresh active view">
+            <i class="bi bi-arrow-clockwise"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Workspace Panels -->
+      <div class="admin-workspace">
+        <!-- ===============================================================
+             PANEL 1: OVERVIEW & ANALYTICS
+             =============================================================== -->
+        <section id="panel-overview" class="admin-panel">
+          <div id="overviewLoading" class="text-center py-5">
+            <div class="spinner-border text-primary" role="status"></div>
+            <p class="text-secondary mt-2">Loading live MySQL metrics...</p>
+          </div>
+
+          <div id="overviewContent" class="d-none">
+            <!-- KPI Cards -->
+            <div class="row g-3 mb-4">
+              <div class="col-6 col-md-4 col-xl-2">
+                <div class="card-modern p-3 h-100">
+                  <div class="d-flex justify-content-between align-items-start mb-2">
+                    <span class="small text-secondary fw-semibold">Registered Users</span>
+                    <span class="stat-card-icon bg-info bg-opacity-10 text-info"><i class="bi bi-people-fill"></i></span>
+                  </div>
+                  <div class="font-mono fs-2 fw-bold" id="statTotalUsers">0</div>
+                </div>
+              </div>
+              <div class="col-6 col-md-4 col-xl-2">
+                <div class="card-modern p-3 h-100">
+                  <div class="d-flex justify-content-between align-items-start mb-2">
+                    <span class="small text-secondary fw-semibold">Total Alerts</span>
+                    <span class="stat-card-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-bell-fill"></i></span>
+                  </div>
+                  <div class="font-mono fs-2 fw-bold" id="statTotalAlerts">0</div>
+                </div>
+              </div>
+              <div class="col-6 col-md-4 col-xl-2">
+                <div class="card-modern p-3 h-100">
+                  <div class="d-flex justify-content-between align-items-start mb-2">
+                    <span class="small text-secondary fw-semibold">Active Alerts</span>
+                    <span class="stat-card-icon bg-danger bg-opacity-10 text-danger"><i class="bi bi-broadcast"></i></span>
+                  </div>
+                  <div class="font-mono fs-2 fw-bold text-danger" id="statActiveAlerts">0</div>
+                </div>
+              </div>
+              <div class="col-6 col-md-4 col-xl-2">
+                <div class="card-modern p-3 h-100">
+                  <div class="d-flex justify-content-between align-items-start mb-2">
+                    <span class="small text-secondary fw-semibold">Pending Reports</span>
+                    <span class="stat-card-icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-hourglass-split"></i></span>
+                  </div>
+                  <div class="font-mono fs-2 fw-bold text-warning" id="statPendingReports">0</div>
+                </div>
+              </div>
+              <div class="col-6 col-md-4 col-xl-2">
+                <div class="card-modern p-3 h-100">
+                  <div class="d-flex justify-content-between align-items-start mb-2">
+                    <span class="small text-secondary fw-semibold">Approved Reports</span>
+                    <span class="stat-card-icon bg-success bg-opacity-10 text-success"><i class="bi bi-check-circle-fill"></i></span>
+                  </div>
+                  <div class="font-mono fs-2 fw-bold text-success" id="statApprovedReports">0</div>
+                </div>
+              </div>
+              <div class="col-6 col-md-4 col-xl-2">
+                <div class="card-modern p-3 h-100">
+                  <div class="d-flex justify-content-between align-items-start mb-2">
+                    <span class="small text-secondary fw-semibold">Rejected Reports</span>
+                    <span class="stat-card-icon bg-secondary bg-opacity-10 text-secondary"><i class="bi bi-x-circle-fill"></i></span>
+                  </div>
+                  <div class="font-mono fs-2 fw-bold text-secondary" id="statRejectedReports">0</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="row g-4 mb-4">
+              <div class="col-lg-4">
+                <div class="card-modern p-4 h-100">
+                  <h2 class="h6 fw-bold text-uppercase text-secondary mb-3">Alerts by Severity</h2>
+                  <div style="height: 240px;">
+                    <canvas id="severityChart"></canvas>
+                  </div>
+                </div>
+              </div>
+              <div class="col-lg-4">
+                <div class="card-modern p-4 h-100">
+                  <h2 class="h6 fw-bold text-uppercase text-secondary mb-3">Disaster Type Distribution</h2>
+                  <div style="height: 240px;">
+                    <canvas id="typeChart"></canvas>
+                  </div>
+                </div>
+              </div>
+              <div class="col-lg-4">
+                <div class="card-modern p-4 h-100">
+                  <h2 class="h6 fw-bold text-uppercase text-secondary mb-3">Disaster Report Status</h2>
+                  <div style="height: 240px;">
+                    <canvas id="reportsChart"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Recent Disaster Reports & Recent Admin Activity -->
+            <div class="row g-4">
+              <div class="col-lg-6">
+                <div class="card-modern p-4 h-100">
+                  <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h6 fw-bold text-uppercase text-secondary mb-0">
+                      <i class="bi bi-clipboard2-pulse text-warning me-1"></i>Recent Disaster Reports
+                    </h2>
+                    <div class="d-flex gap-2">
+                      <button type="button" class="btn btn-sm btn-outline-danger" id="clearOverviewReports">Clear</button>
+                      <button type="button" class="btn btn-sm btn-outline-primary" data-jump-tab="reports">Manage All &rarr;</button>
+                    </div>
+                  </div>
+                  <div id="overviewRecentReportsList" class="d-flex flex-column gap-2 overview-scroll-list"></div>
+                </div>
+              </div>
+
+              <div class="col-lg-6">
+                <div class="card-modern p-4 h-100">
+                  <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h6 fw-bold text-uppercase text-secondary mb-0">
+                      <i class="bi bi-activity text-info me-1"></i>Recent Administrative Activity
+                    </h2>
+                    <button type="button" class="btn btn-sm btn-outline-danger" id="clearOverviewActivity">Clear</button>
+                  </div>
+                  <div id="overviewActivityList" class="d-flex flex-column gap-2 overview-scroll-list"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             PANEL 2: DISASTER ALERT MANAGEMENT
+             =============================================================== -->
+        <section id="panel-alerts" class="admin-panel d-none">
+          <div class="card-modern p-3 mb-4">
+            <div class="row g-2 align-items-center">
+              <div class="col-md-5">
+                <input type="text" id="adminAlertSearch" class="form-control" placeholder="Search alerts by title, type, or location...">
+              </div>
+              <div class="col-6 col-md-2">
+                <select id="adminAlertSeverityFilter" class="form-select">
+                  <option value="all">All Severities</option>
+                  {% for sev in severity_levels %}
+                    <option value="{{ sev }}">{{ sev }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-6 col-md-2">
+                <select id="adminAlertStatusFilter" class="form-select">
+                  <option value="all">All Statuses</option>
+                  {% for st in alert_statuses %}
+                    <option value="{{ st }}">{{ st }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-3 text-md-end">
+                <button type="button" id="openCreateAlertBtn" class="btn btn-navy w-100 fw-semibold">
+                  <i class="bi bi-plus-circle me-1"></i>Create New Alert
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="adminAlertsLoading" class="text-center py-5">
+            <div class="spinner-border text-primary" role="status"></div>
+            <p class="text-secondary mt-2">Loading disaster alerts...</p>
+          </div>
+
+          <div class="card-modern overflow-hidden d-none" id="adminAlertsTableCard">
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th>Alert</th>
+                    <th>Type</th>
+                    <th>Location</th>
+                    <th>Severity</th>
+                    <th>Visibility &amp; Status</th>
+                    <th>Occurred</th>
+                    <th class="text-end">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="adminAlertsTbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="adminAlertsEmpty" class="empty-state d-none">
+            <i class="bi bi-bell-slash"></i>
+            <h3 class="h6 fw-bold mt-2">No Disaster Alerts Found</h3>
+            <p class="small text-secondary mb-0">Create a new alert or adjust your filters.</p>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             PANEL 3: DISASTER REPORT MANAGEMENT
+             =============================================================== -->
+        <section id="panel-reports" class="admin-panel d-none">
+          <div class="card-modern p-3 mb-4">
+            <div class="row g-2 align-items-center mb-3">
+              <div class="col-md-4">
+                <input type="text" id="adminReportSearch" class="form-control" placeholder="Search by reporter, description, or location...">
+              </div>
+              <div class="col-6 col-md-4">
+                <select id="adminReportTypeFilter" class="form-select">
+                  <option value="all">All Disaster Types</option>
+                  {% for dtype in disaster_types %}
+                    <option value="{{ dtype }}">{{ dtype }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-6 col-md-4">
+                <input type="text" id="adminReportLocationFilter" class="form-control" placeholder="Filter by location...">
+              </div>
+            </div>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <div class="btn-group" role="group" aria-label="Report status filter">
+                <button type="button" class="btn btn-sm btn-navy active" data-report-filter="all">All</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-report-filter="Pending">Pending</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-report-filter="Approved">Approved</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-report-filter="Rejected">Rejected</button>
+              </div>
+              <div class="small text-secondary" id="adminReportsCount">Loading...</div>
+            </div>
+          </div>
+
+          <div id="adminReportsLoading" class="text-center py-5">
+            <div class="spinner-border text-primary" role="status"></div>
+            <p class="text-secondary mt-2">Loading submitted reports...</p>
+          </div>
+
+          <div class="card-modern overflow-hidden d-none" id="adminReportsTableCard">
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th>Report</th>
+                    <th>Reporter</th>
+                    <th>Location</th>
+                    <th>Observed</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="adminReportsTbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="adminReportsEmpty" class="empty-state d-none">
+            <i class="bi bi-inbox"></i>
+            <h3 class="h6 fw-bold mt-2">No Reports Found</h3>
+            <p class="small text-secondary mb-0">No user-submitted disaster reports match the selected filters.</p>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             PANEL 4: USER ACCOUNT GOVERNANCE
+             =============================================================== -->
+        <section id="panel-users" class="admin-panel d-none">
+          <div class="card-modern p-3 mb-4">
+            <div class="row g-2 align-items-center">
+              <div class="col-md-6">
+                <input type="text" id="adminUserSearch" class="form-control" placeholder="Search users by name, username, or email...">
+              </div>
+              <div class="col-6 col-md-3">
+                <select id="adminUserRoleFilter" class="form-select">
+                  <option value="all">All Roles</option>
+                  <option value="user">General User</option>
+                  <option value="admin">Administrator</option>
+                </select>
+              </div>
+              <div class="col-6 col-md-3">
+                <select id="adminUserStatusFilter" class="form-select">
+                  <option value="all">All Statuses</option>
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div id="adminUsersLoading" class="text-center py-5">
+            <div class="spinner-border text-primary" role="status"></div>
+            <p class="text-secondary mt-2">Loading registered users...</p>
+          </div>
+
+          <div class="card-modern overflow-hidden d-none" id="adminUsersTableCard">
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th>User</th>
+                    <th>Role</th>
+                    <th>Reports</th>
+                    <th>Account Status</th>
+                    <th>Joined</th>
+                    <th class="text-end">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="adminUsersTbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="adminUsersEmpty" class="empty-state d-none">
+            <i class="bi bi-people"></i>
+            <h3 class="h6 fw-bold mt-2">No Matching Users</h3>
+            <p class="small text-secondary mb-0">Try adjusting your search or filter selections.</p>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             PANEL 5: EMERGENCY CONTACT MANAGEMENT
+             =============================================================== -->
+        <section id="panel-contacts" class="admin-panel d-none">
+          <div class="card-modern p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+              <h2 class="h6 fw-bold mb-0">Emergency Helpline Directory</h2>
+              <div class="small text-secondary">Manage public emergency numbers, service categories, and priority display order.</div>
+            </div>
+            <button type="button" id="openCreateContactBtn" class="btn btn-navy fw-semibold">
+              <i class="bi bi-plus-circle me-1"></i>Add Emergency Contact
+            </button>
+          </div>
+
+          <div id="adminContactsLoading" class="text-center py-5">
+            <div class="spinner-border text-primary" role="status"></div>
+            <p class="text-secondary mt-2">Loading emergency contacts...</p>
+          </div>
+
+          <div class="card-modern overflow-hidden d-none" id="adminContactsTableCard">
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th>Service Name</th>
+                    <th>Category</th>
+                    <th>Phone Number</th>
+                    <th>Region / Notice</th>
+                    <th>Priority</th>
+                    <th class="text-end">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="adminContactsTbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="adminContactsEmpty" class="empty-state d-none">
+            <i class="bi bi-telephone-x"></i>
+            <h3 class="h6 fw-bold mt-2">No Emergency Contacts Found</h3>
+            <p class="small text-secondary mb-0">Add an emergency contact helpline to display on the public website.</p>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             PANEL 6: SAFETY GUIDELINES MANAGEMENT
+             =============================================================== -->
+        <section id="panel-guidelines" class="admin-panel d-none">
+          <div class="card-modern p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+              <h2 class="h6 fw-bold mb-0">Disaster Safety Guidelines</h2>
+              <div class="small text-secondary">Manage Before, During, and After safety protocols and control public visibility.</div>
+            </div>
+            <button type="button" id="openCreateGuidelineBtn" class="btn btn-navy fw-semibold">
+              <i class="bi bi-plus-circle me-1"></i>Add Safety Guideline
+            </button>
+          </div>
+
+          <div id="adminGuidelinesLoading" class="text-center py-5">
+            <div class="spinner-border text-primary" role="status"></div>
+            <p class="text-secondary mt-2">Loading safety guidelines...</p>
+          </div>
+
+          <div class="card-modern overflow-hidden d-none" id="adminGuidelinesTableCard">
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th>Disaster Type</th>
+                    <th>Title &amp; Summary</th>
+                    <th>Phases</th>
+                    <th>Visibility</th>
+                    <th class="text-end">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="adminGuidelinesTbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="adminGuidelinesEmpty" class="empty-state d-none">
+            <i class="bi bi-shield-x"></i>
+            <h3 class="h6 fw-bold mt-2">No Safety Guidelines Found</h3>
+            <p class="small text-secondary mb-0">Create a safety guideline for a disaster category.</p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create / Edit Alert Modal -->
+  <div class="modal fade" id="alertFormModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header bg-dark text-white">
+          <h5 class="modal-title fw-bold" id="alertModalTitle">Create Disaster Alert</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form id="adminAlertForm" novalidate>
+          <div class="modal-body">
+            <input type="hidden" id="alertIdField">
+            <div id="alertModalError" class="alert alert-danger d-none"></div>
+
+            <div class="mb-3">
+              <label for="alertTitleField" class="form-label fw-semibold">Alert Title <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" id="alertTitleField" maxlength="200" required
+                     placeholder="e.g., [DEMO] Flash Flood Advisory - Riverton">
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-4">
+                <label for="alertTypeField" class="form-label fw-semibold">Disaster Type <span class="text-danger">*</span></label>
+                <select class="form-select" id="alertTypeField" required>
+                  {% for dtype in disaster_types %}
+                    <option value="{{ dtype }}">{{ dtype }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label for="alertSeverityField" class="form-label fw-semibold">Severity <span class="text-danger">*</span></label>
+                <select class="form-select" id="alertSeverityField" required>
+                  {% for sev in severity_levels %}
+                    <option value="{{ sev }}">{{ sev }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label for="alertStatusField" class="form-label fw-semibold">Status <span class="text-danger">*</span></label>
+                <select class="form-select" id="alertStatusField" required>
+                  {% for st in alert_statuses %}
+                    <option value="{{ st }}">{{ st }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-7">
+                <label for="alertLocationField" class="form-label fw-semibold">Affected Location <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="alertLocationField" maxlength="200" required
+                       placeholder="e.g., Riverton Basin, Demo Zone A">
+              </div>
+              <div class="col-md-5">
+                <label for="alertOccurredAtField" class="form-label fw-semibold">Date &amp; Time <span class="text-danger">*</span></label>
+                <input type="datetime-local" class="form-control" id="alertOccurredAtField" required>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="alertDescriptionField" class="form-label fw-semibold">Alert Description <span class="text-danger">*</span></label>
+              <textarea class="form-control" id="alertDescriptionField" rows="3" required></textarea>
+            </div>
+
+            <div class="mb-3">
+              <label for="alertSafetyField" class="form-label fw-semibold">Recommended Safety Instructions <span class="text-danger">*</span></label>
+              <textarea class="form-control" id="alertSafetyField" rows="3" required></textarea>
+            </div>
+
+            <div class="row g-2">
+              <div class="col-sm-6">
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" id="alertIsActiveField" checked>
+                  <label class="form-check-label fw-semibold" for="alertIsActiveField">
+                    Active Incident (shown in Active feed)
+                  </label>
+                </div>
+              </div>
+              <div class="col-sm-6">
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" id="alertIsPublishedField" checked>
+                  <label class="form-check-label fw-semibold" for="alertIsPublishedField">
+                    Published on Public Website
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" id="saveAlertBtn" class="btn btn-navy fw-semibold">Save Alert</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Review Report Modal -->
+  <div class="modal fade" id="reviewReportModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header bg-dark text-white">
+          <h5 class="modal-title fw-bold">Review Disaster Report</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body" id="reviewReportBody"></div>
+        <div class="modal-footer justify-content-between flex-wrap gap-2">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" id="rejectReportBtn" class="btn btn-outline-danger fw-semibold">
+              <i class="bi bi-x-circle me-1"></i>Reject Report
+            </button>
+            <button type="button" id="approveReportBtn" class="btn btn-success fw-semibold">
+              <i class="bi bi-check-circle me-1"></i>Approve Report
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Convert Report to Alert Modal -->
+  <div class="modal fade" id="convertReportModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header bg-dark text-white">
+          <h5 class="modal-title fw-bold">Convert Report to Disaster Alert</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form id="convertReportForm" novalidate>
+          <div class="modal-body">
+            <input type="hidden" id="convertReportIdField">
+            <div id="convertModalError" class="alert alert-danger d-none"></div>
+
+            <div class="mb-3">
+              <label for="convertTitleField" class="form-label fw-semibold">Public Alert Title <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" id="convertTitleField" maxlength="200" required>
+            </div>
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label for="convertSeverityField" class="form-label fw-semibold">Severity Level <span class="text-danger">*</span></label>
+                <select class="form-select" id="convertSeverityField" required>
+                  {% for sev in severity_levels %}
+                    <option value="{{ sev }}" {% if sev == 'High' %}selected{% endif %}>{{ sev }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label for="convertStatusField" class="form-label fw-semibold">Initial Alert Status <span class="text-danger">*</span></label>
+                <select class="form-select" id="convertStatusField" required>
+                  {% for st in alert_statuses %}
+                    <option value="{{ st }}" {% if st == 'Active' %}selected{% endif %}>{{ st }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+            <div class="mb-3">
+              <label for="convertLocationField" class="form-label fw-semibold">Location <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" id="convertLocationField" maxlength="200" required>
+            </div>
+            <div class="mb-3">
+              <label for="convertDescriptionField" class="form-label fw-semibold">Alert Description <span class="text-danger">*</span></label>
+              <textarea class="form-control" id="convertDescriptionField" rows="3" required></textarea>
+            </div>
+            <div class="mb-2">
+              <label for="convertSafetyField" class="form-label fw-semibold">Recommended Safety Instructions <span class="text-danger">*</span></label>
+              <textarea class="form-control" id="convertSafetyField" rows="3" required></textarea>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" id="confirmConvertBtn" class="btn btn-teal fw-semibold">
+              <i class="bi bi-broadcast me-1"></i>Publish Disaster Alert
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- User Detail Modal -->
+  <div class="modal fade" id="userDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header bg-dark text-white">
+          <h5 class="modal-title fw-bold">User Profile Details</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body" id="userDetailBody"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create / Edit Emergency Contact Modal -->
+  <div class="modal fade" id="contactFormModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header bg-dark text-white">
+          <h5 class="modal-title fw-bold" id="contactModalTitle">Add Emergency Contact</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form id="adminContactForm" novalidate>
+          <div class="modal-body">
+            <input type="hidden" id="contactIdField">
+            <div id="contactModalError" class="alert alert-danger d-none"></div>
+
+            <div class="mb-3">
+              <label for="contactNameField" class="form-label fw-semibold">Service Name <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" id="contactNameField" maxlength="150" required
+                     placeholder="e.g., National Emergency Response">
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label for="contactCategoryField" class="form-label fw-semibold">Category <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="contactCategoryField" maxlength="80" required
+                       placeholder="e.g., Medical, Fire & Rescue">
+              </div>
+              <div class="col-md-6">
+                <label for="contactPhoneField" class="form-label fw-semibold">Phone Number <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="contactPhoneField" maxlength="40" required
+                       placeholder="e.g., 112">
+              </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-8">
+                <label for="contactRegionField" class="form-label fw-semibold">Region / Notice</label>
+                <input type="text" class="form-control" id="contactRegionField" maxlength="120"
+                       placeholder="Verify for deployment location">
+              </div>
+              <div class="col-md-4">
+                <label for="contactOrderField" class="form-label fw-semibold">Order</label>
+                <input type="number" class="form-control" id="contactOrderField" value="1" min="0">
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="contactDescriptionField" class="form-label fw-semibold">Description <span class="text-danger">*</span></label>
+              <textarea class="form-control" id="contactDescriptionField" rows="2" required></textarea>
+            </div>
+
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" id="contactIsPrimaryField">
+              <label class="form-check-label fw-semibold" for="contactIsPrimaryField">
+                Primary National / Featured Helpline
+              </label>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" id="saveContactBtn" class="btn btn-navy fw-semibold">Save Contact</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create / Edit Safety Guideline Modal -->
+  <div class="modal fade" id="guidelineFormModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header bg-dark text-white">
+          <h5 class="modal-title fw-bold" id="guidelineModalTitle">Add Safety Guideline</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form id="adminGuidelineForm" novalidate>
+          <div class="modal-body">
+            <input type="hidden" id="guidelineIdField">
+            <div id="guidelineModalError" class="alert alert-danger d-none"></div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-5">
+                <label for="guidelineTypeField" class="form-label fw-semibold">Disaster Type <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="guidelineTypeField" maxlength="80" required
+                       placeholder="e.g., Flood, Earthquake, Heatwave">
+              </div>
+              <div class="col-md-5">
+                <label for="guidelineTitleField" class="form-label fw-semibold">Title <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="guidelineTitleField" maxlength="160" required
+                       placeholder="e.g., Flood Preparedness & Response">
+              </div>
+              <div class="col-md-2">
+                <label for="guidelineOrderField" class="form-label fw-semibold">Order</label>
+                <input type="number" class="form-control" id="guidelineOrderField" value="1" min="0">
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="guidelineSummaryField" class="form-label fw-semibold">Summary <span class="text-danger">*</span></label>
+              <textarea class="form-control" id="guidelineSummaryField" rows="2" required></textarea>
+            </div>
+
+            <div class="mb-3">
+              <label for="guidelineBeforeField" class="form-label fw-semibold">Before the Disaster (one instruction per line) <span class="text-danger">*</span></label>
+              <textarea class="form-control" id="guidelineBeforeField" rows="3" required></textarea>
+            </div>
+
+            <div class="mb-3">
+              <label for="guidelineDuringField" class="form-label fw-semibold">During the Disaster (one instruction per line) <span class="text-danger">*</span></label>
+              <textarea class="form-control" id="guidelineDuringField" rows="3" required></textarea>
+            </div>
+
+            <div class="mb-3">
+              <label for="guidelineAfterField" class="form-label fw-semibold">After the Disaster (one instruction per line) <span class="text-danger">*</span></label>
+              <textarea class="form-control" id="guidelineAfterField" rows="3" required></textarea>
+            </div>
+
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" id="guidelineIsPublishedField" checked>
+              <label class="form-check-label fw-semibold" for="guidelineIsPublishedField">
+                Published (visible on public Safety Guidelines page)
+              </label>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" id="saveGuidelineBtn" class="btn btn-navy fw-semibold">Save Guideline</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastContainer" style="z-index: 1090;"></div>
+
+  <!-- Global Confirmation Modal -->
+  <div class="modal fade" id="globalConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header border-bottom-0 pb-1">
+          <h5 class="modal-title fw-bold" data-confirm-title>Confirm Action</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body text-secondary" data-confirm-message>Are you sure?</div>
+        <div class="modal-footer border-top-0 pt-1">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-danger" data-confirm-ok>Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/admin_console.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}My Reports | AegisAlert{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div>
+        <h1 class="h2 fw-bold mb-1">My Submitted Disaster Reports</h1>
+        <p class="mb-0">Track report IDs, verification status, and administrator remarks.</p>
+      </div>
+      <a href="{{ url_for('pages.report_page') }}" class="btn btn-teal fw-semibold">
+        <i class="bi bi-plus-circle me-2"></i>Submit New Report
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="py-5">
+  <div class="container">
+    <!-- Filter Bar -->
+    <div class="card-modern p-3 mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="btn-group" role="group" aria-label="Filter reports by status">
+          <button type="button" class="btn btn-sm btn-navy active" data-my-report-filter="all">All</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-my-report-filter="Pending">Pending</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-my-report-filter="Approved">Approved</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-my-report-filter="Rejected">Rejected</button>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <span class="small text-secondary" id="myReportsCount">Loading...</span>
+          <button type="button" id="refreshReportsBtn" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="reportsLoading" class="text-center py-5">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="text-secondary mt-2">Loading your submitted reports...</p>
+    </div>
+
+    <div class="card-modern overflow-hidden d-none" id="myReportsTableCard">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Report ID</th>
+              <th>Disaster Type</th>
+              <th>Location</th>
+              <th>Submission Date</th>
+              <th>Status</th>
+              <th>Admin Remarks</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody id="myReportsTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="reportsEmpty" class="empty-state d-none">
+      <i class="bi bi-clipboard-check"></i>
+      <h3 class="h5 fw-bold mt-2">No Reports Found</h3>
+      <p class="text-secondary mb-3">No disaster reports match the selected status filter.</p>
+      <a href="{{ url_for('pages.report_page') }}" class="btn btn-navy btn-sm">Report a Disaster</a>
+    </div>
+  </div>
+</section>
+
+<!-- Report Details Modal -->
+<div class="modal fade" id="myReportDetailModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header bg-dark text-white">
+        <h5 class="modal-title fw-bold" id="myReportDetailTitle">Report Details</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="myReportDetailBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/my_reports.js') }}"></script>
+{% endblock %}

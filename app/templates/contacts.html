@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Emergency Contacts | AegisAlert{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <h1 class="h2 fw-bold mb-1">Emergency Contacts Directory</h1>
+    <p class="mb-0">Quick-reference emergency response numbers and disaster control room contacts.</p>
+  </div>
+</section>
+
+<section class="py-5">
+  <div class="container">
+    <div class="alert alert-warning border-warning d-flex align-items-start gap-3 mb-4" role="alert">
+      <i class="bi bi-exclamation-triangle-fill fs-4 text-warning mt-1"></i>
+      <div>
+        <strong>Important Notice:</strong> Emergency contact numbers displayed below (such as 112, 108, 101, and 100) are standard reference numbers and
+        <strong>should be verified for your specific deployment location or country</strong> before operational use.
+      </div>
+    </div>
+
+    <div id="contactsLoading" class="text-center py-5">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="text-secondary mt-2">Loading emergency contacts...</p>
+    </div>
+
+    <div id="primaryContactsGrid" class="row g-4 mb-5 d-none"></div>
+
+    <div id="secondaryContactsSection" class="d-none">
+      <h2 class="h4 fw-bold mb-3">Regional &amp; Specialized Disaster Helplines</h2>
+      <div id="secondaryContactsGrid" class="row g-4"></div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/contacts.js') }}"></script>
+{% endblock %}

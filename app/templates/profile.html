@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}My Profile | AegisAlert{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <h1 class="h2 fw-bold mb-1">My Account Profile</h1>
+    <p class="mb-0">Manage your personal details and keep your account password secure.</p>
+  </div>
+</section>
+
+<section class="py-5">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="card-modern p-4 h-100">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <div class="rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center"
+                 style="width: 54px; height: 54px; font-size: 1.5rem;">
+              <i class="bi bi-person-fill"></i>
+            </div>
+            <div class="min-w-0">
+              <h2 class="h5 fw-bold mb-0 text-truncate" id="profileDisplayName">{{ current_user.full_name }}</h2>
+              <div class="small text-secondary text-truncate">{{ current_user.email }}</div>
+            </div>
+          </div>
+
+          <ul class="list-unstyled small mb-4">
+            <li class="d-flex justify-content-between py-2 border-bottom">
+              <span class="text-secondary">Account Role</span>
+              <span class="badge bg-info text-dark">{{ current_user.role|upper }}</span>
+            </li>
+            <li class="d-flex justify-content-between py-2 border-bottom">
+              <span class="text-secondary">Member Since</span>
+              <strong>{{ current_user.created_at.strftime('%b %d, %Y') }}</strong>
+            </li>
+            <li class="d-flex justify-content-between py-2 border-bottom">
+              <span class="text-secondary">Total Reports</span>
+              <strong class="font-mono">{{ stats.total }}</strong>
+            </li>
+            <li class="d-flex justify-content-between py-2">
+              <span class="text-secondary">Approved Reports</span>
+              <strong class="font-mono text-success">{{ stats.approved }}</strong>
+            </li>
+          </ul>
+
+          <a href="{{ url_for('pages.user_dashboard_page') }}" class="btn btn-outline-primary btn-sm w-100">
+            <i class="bi bi-speedometer2 me-1"></i>Back to Dashboard
+          </a>
+        </div>
+      </div>
+
+      <div class="col-lg-8">
+        <div class="card-modern p-4">
+          <h2 class="h5 fw-bold mb-3"><i class="bi bi-person-gear text-primary me-2"></i>Update Profile &amp; Security</h2>
+          <div id="profileFeedback" class="alert d-none" role="alert"></div>
+
+          <form id="profileForm" novalidate>
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label for="profileFullName" class="form-label fw-semibold">Full Name <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="profileFullName" value="{{ current_user.full_name }}" maxlength="120" required>
+              </div>
+              <div class="col-md-6">
+                <label for="profileEmail" class="form-label fw-semibold">Email Address</label>
+                <input type="email" class="form-control" id="profileEmail" value="{{ current_user.email }}" disabled>
+                <div class="form-text">Email address cannot be changed.</div>
+              </div>
+            </div>
+
+            <div class="mb-4">
+              <label for="profilePhone" class="form-label fw-semibold">Phone Number (Optional)</label>
+              <input type="tel" class="form-control" id="profilePhone" value="{{ current_user.phone or '' }}" maxlength="30" placeholder="e.g., +91 98765 43210">
+            </div>
+
+            <hr class="my-4">
+            <h3 class="h6 fw-bold mb-3">Change Password (Optional)</h3>
+
+            <div class="row g-3 mb-4">
+              <div class="col-md-4">
+                <label for="profileCurrentPassword" class="form-label small fw-semibold">Current Password</label>
+                <input type="password" class="form-control" id="profileCurrentPassword" placeholder="Required if changing">
+              </div>
+              <div class="col-md-4">
+                <label for="profileNewPassword" class="form-label small fw-semibold">New Password</label>
+                <input type="password" class="form-control" id="profileNewPassword" minlength="6" placeholder="Min. 6 characters">
+              </div>
+              <div class="col-md-4">
+                <label for="profileConfirmPassword" class="form-label small fw-semibold">Confirm New Password</label>
+                <input type="password" class="form-control" id="profileConfirmPassword" minlength="6" placeholder="Repeat new password">
+              </div>
+            </div>
+
+            <button type="submit" id="saveProfileBtn" class="btn btn-navy fw-semibold px-4">
+              <i class="bi bi-check2-circle me-2"></i>Save Profile Changes
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/profile.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Register | AegisAlert{% endblock %}
+
+{% block content %}
+<section class="py-5">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-md-8 col-lg-6">
+        <div class="card-modern p-4 p-md-5">
+          <div class="text-center mb-4">
+            <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="AegisAlert Logo" width="48" height="48" class="mb-2">
+            <h1 class="h3 fw-bold mb-1">Create Citizen Account</h1>
+            <p class="text-secondary small mb-0">Register to report emergencies and track verification updates.</p>
+          </div>
+
+          <div id="registerError" class="alert alert-danger d-none" role="alert"></div>
+
+          <form id="registerForm" novalidate>
+            <div class="mb-3">
+              <label for="regFullName" class="form-label fw-semibold">Full Name <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" id="regFullName" placeholder="e.g., Alex Morgan" maxlength="120" required>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-7">
+                <label for="regEmail" class="form-label fw-semibold">Email Address <span class="text-danger">*</span></label>
+                <input type="email" class="form-control" id="regEmail" placeholder="you@example.com" maxlength="180" required>
+              </div>
+              <div class="col-md-5">
+                <label for="regPhone" class="form-label fw-semibold">Phone (Optional)</label>
+                <input type="tel" class="form-control" id="regPhone" placeholder="+1 555 0100" maxlength="30">
+              </div>
+            </div>
+
+            <div class="row g-3 mb-4">
+              <div class="col-md-6">
+                <label for="regPassword" class="form-label fw-semibold">Password <span class="text-danger">*</span></label>
+                <input type="password" class="form-control" id="regPassword" minlength="6" placeholder="Min. 6 characters" required>
+              </div>
+              <div class="col-md-6">
+                <label for="regConfirmPassword" class="form-label fw-semibold">Confirm Password <span class="text-danger">*</span></label>
+                <input type="password" class="form-control" id="regConfirmPassword" minlength="6" placeholder="Repeat password" required>
+              </div>
+            </div>
+
+            <button type="submit" id="registerSubmitBtn" class="btn btn-teal w-100 fw-semibold py-2">
+              <i class="bi bi-person-plus me-2"></i>Create Account
+            </button>
+          </form>
+
+          <hr class="my-4">
+          <p class="text-center small text-secondary mb-0">
+            Already registered?
+            <a href="{{ url_for('pages.login_page') }}" class="fw-semibold text-decoration-none">Sign in</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+{% endblock %}

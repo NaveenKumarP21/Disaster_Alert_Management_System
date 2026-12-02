@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Disaster Alert Dashboard | AegisAlert{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div>
+        <h1 class="h2 fw-bold mb-1">Disaster Alert Dashboard</h1>
+        <p class="mb-0">Filter active warnings by severity, disaster category, status, or location.</p>
+      </div>
+      <a href="{{ url_for('pages.report_page') }}" class="btn btn-teal fw-semibold">
+        <i class="bi bi-megaphone me-2"></i>Report an Emergency
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="py-4">
+  <div class="container">
+    <!-- Quick Severity Filter Chips -->
+    <div class="row g-2 g-md-3 mb-4" id="severityQuickChips">
+      <div class="col-6 col-md-3">
+        <button type="button" class="severity-chip" data-chip-severity="Critical">
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="small fw-bold text-danger text-uppercase">Critical</span>
+            <span class="badge bg-danger rounded-pill font-mono" id="chipCountCritical">0</span>
+          </div>
+          <div class="small text-secondary mt-1">Immediate life-safety action</div>
+        </button>
+      </div>
+      <div class="col-6 col-md-3">
+        <button type="button" class="severity-chip" data-chip-severity="High">
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="small fw-bold text-uppercase" style="color: var(--orange-600);">High</span>
+            <span class="badge rounded-pill font-mono" style="background: var(--orange-600);" id="chipCountHigh">0</span>
+          </div>
+          <div class="small text-secondary mt-1">Prepare to evacuate / shelter</div>
+        </button>
+      </div>
+      <div class="col-6 col-md-3">
+        <button type="button" class="severity-chip" data-chip-severity="Moderate">
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="small fw-bold text-warning text-uppercase">Moderate</span>
+            <span class="badge bg-warning text-dark rounded-pill font-mono" id="chipCountModerate">0</span>
+          </div>
+          <div class="small text-secondary mt-1">Monitor official advisories</div>
+        </button>
+      </div>
+      <div class="col-6 col-md-3">
+        <button type="button" class="severity-chip" data-chip-severity="Low">
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="small fw-bold text-uppercase" style="color: var(--teal-600);">Low</span>
+            <span class="badge rounded-pill font-mono" style="background: var(--teal-600);" id="chipCountLow">0</span>
+          </div>
+          <div class="small text-secondary mt-1">Localized / advisory notice</div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Filter Toolbar -->
+    <div class="card-modern p-3 p-md-4 mb-4">
+      <form id="alertFilterForm" class="row g-3 align-items-end">
+        <div class="col-md-4">
+          <label for="searchInput" class="form-label small fw-semibold text-secondary">Search Disaster or Location</label>
+          <div class="input-group">
+            <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+            <input type="text" class="form-control" id="searchInput" placeholder="e.g., Riverton, Flood, Cyclone...">
+          </div>
+        </div>
+
+        <div class="col-6 col-md-2">
+          <label for="typeFilter" class="form-label small fw-semibold text-secondary">Disaster Type</label>
+          <select id="typeFilter" class="form-select">
+            <option value="all">All Types</option>
+            {% for dtype in disaster_types %}
+              <option value="{{ dtype }}">{{ dtype }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-6 col-md-2">
+          <label for="severityFilter" class="form-label small fw-semibold text-secondary">Severity</label>
+          <select id="severityFilter" class="form-select">
+            <option value="all">All Severities</option>
+            {% for sev in severity_levels %}
+              <option value="{{ sev }}">{{ sev }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-6 col-md-2">
+          <label for="statusFilter" class="form-label small fw-semibold text-secondary">Status</label>
+          <select id="statusFilter" class="form-select">
+            <option value="all">All Statuses</option>
+            {% for st in alert_statuses %}
+              <option value="{{ st }}">{{ st }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-6 col-md-2">
+          <label for="sortSelect" class="form-label small fw-semibold text-secondary">Sort By</label>
+          <select id="sortSelect" class="form-select">
+            <option value="latest">Latest First</option>
+            <option value="severity">Highest Severity</option>
+            <option value="oldest">Oldest First</option>
+          </select>
+        </div>
+
+        <div class="col-12 d-flex flex-wrap justify-content-between align-items-center pt-1 gap-2">
+          <div class="small text-secondary fw-medium" id="alertsResultCount">Loading alerts...</div>
+          <button type="button" id="resetFiltersBtn" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-counterclockwise me-1"></i>Reset All Filters
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Loading Indicator -->
+    <div id="alertsLoading" class="text-center py-5">
+      <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Loading alerts...</span>
+      </div>
+      <p class="text-secondary mt-2 mb-0">Fetching disaster alerts from database...</p>
+    </div>
+
+    <!-- Alerts Grid -->
+    <div id="alertsGrid" class="row g-4 d-none"></div>
+
+    <!-- Empty State -->
+    <div id="alertsEmpty" class="empty-state d-none">
+      <i class="bi bi-search"></i>
+      <h3 class="h5 fw-bold mt-2">No Matching Disaster Alerts</h3>
+      <p class="text-secondary mb-3">Try clearing or adjusting your search query and filter selections.</p>
+      <button type="button" class="btn btn-navy btn-sm" id="emptyResetBtn">Show All Alerts</button>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/alerts.js') }}"></script>
+{% endblock %}

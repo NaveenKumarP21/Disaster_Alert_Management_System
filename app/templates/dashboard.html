@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}My Dashboard | AegisAlert{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div>
+        <span class="badge bg-info text-dark mb-2">Citizen Portal</span>
+        <h1 class="h2 fw-bold mb-1">Welcome back, {{ current_user.full_name }}</h1>
+        <p class="mb-0">Track your submitted disaster reports and stay informed with the latest published alerts.</p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('pages.report_page') }}" class="btn btn-teal fw-semibold">
+          <i class="bi bi-megaphone me-2"></i>Report a Disaster
+        </a>
+        <a href="{{ url_for('pages.my_reports_page') }}" class="btn btn-outline-light">
+          <i class="bi bi-clipboard-check me-2"></i>View My Reports
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="py-5">
+  <div class="container">
+    <!-- User Report Statistics -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-lg-3">
+        <div class="card-modern p-4 h-100">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <span class="small text-secondary fw-semibold">Total Reports Submitted</span>
+            <span class="stat-card-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-file-earmark-text-fill"></i></span>
+          </div>
+          <div class="font-mono fs-2 fw-bold" id="userStatTotal">{{ stats.total }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card-modern p-4 h-100">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <span class="small text-secondary fw-semibold">Pending Review</span>
+            <span class="stat-card-icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-hourglass-split"></i></span>
+          </div>
+          <div class="font-mono fs-2 fw-bold text-warning" id="userStatPending">{{ stats.pending }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card-modern p-4 h-100">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <span class="small text-secondary fw-semibold">Approved Reports</span>
+            <span class="stat-card-icon bg-success bg-opacity-10 text-success"><i class="bi bi-check-circle-fill"></i></span>
+          </div>
+          <div class="font-mono fs-2 fw-bold text-success" id="userStatApproved">{{ stats.approved }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card-modern p-4 h-100">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <span class="small text-secondary fw-semibold">Rejected Reports</span>
+            <span class="stat-card-icon bg-danger bg-opacity-10 text-danger"><i class="bi bi-x-circle-fill"></i></span>
+          </div>
+          <div class="font-mono fs-2 fw-bold text-danger" id="userStatRejected">{{ stats.rejected }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="card-modern p-4 mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+          <h2 class="h5 fw-bold mb-1">Quick Actions</h2>
+          <p class="small text-secondary mb-0">Submit new incident reports, monitor verification remarks, or manage your profile.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="{{ url_for('pages.report_page') }}" class="btn btn-navy fw-semibold">
+            <i class="bi bi-plus-circle me-1"></i>Report a Disaster
+          </a>
+          <a href="{{ url_for('pages.my_reports_page') }}" class="btn btn-outline-primary fw-semibold">
+            <i class="bi bi-clock-history me-1"></i>Previous Reports
+          </a>
+          <a href="{{ url_for('pages.alerts_page') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-broadcast me-1"></i>All Alerts
+          </a>
+          <a href="{{ url_for('pages.profile_page') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-person-gear me-1"></i>My Profile
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <!-- Latest Disaster Alerts -->
+      <div class="col-lg-7">
+        <div class="card-modern p-4 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h5 fw-bold mb-0"><i class="bi bi-broadcast text-danger me-2"></i>Latest Disaster Alerts</h2>
+            <a href="{{ url_for('pages.alerts_page') }}" class="btn btn-sm btn-outline-primary">View All &rarr;</a>
+          </div>
+          {% if latest_alerts %}
+            <div class="d-flex flex-column gap-3">
+              {% for alert in latest_alerts %}
+                <div class="p-3 rounded border alert-accent-{{ alert.severity|lower }}">
+                  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                    <span class="severity-badge severity-{{ alert.severity|lower }}">{{ alert.severity }}</span>
+                    <span class="status-badge status-{{ alert.status|lower }}">{{ alert.status }}</span>
+                  </div>
+                  <h3 class="h6 fw-bold mb-1">
+                    <a href="{{ url_for('pages.alert_detail_page', alert_id=alert.id) }}" class="text-decoration-none">
+                      {{ alert.title }}
+                    </a>
+                  </h3>
+                  <div class="small text-secondary">
+                    <i class="bi bi-geo-alt me-1 text-danger"></i>{{ alert.location }}
+                    <span class="mx-2">&bull;</span>
+                    <i class="bi bi-clock me-1"></i>{{ alert.occurred_at.strftime('%b %d, %Y %H:%M') }}
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="empty-state">
+              <i class="bi bi-check-circle text-success"></i>
+              <h3 class="h6 fw-bold mt-2">No Active Alerts</h3>
+              <p class="small text-secondary mb-0">No active disaster alerts are published at the moment.</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Recent User Reports -->
+      <div class="col-lg-5">
+        <div class="card-modern p-4 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h5 fw-bold mb-0"><i class="bi bi-clipboard2-pulse text-primary me-2"></i>Recent Reports</h2>
+            <a href="{{ url_for('pages.my_reports_page') }}" class="btn btn-sm btn-outline-primary">Manage &rarr;</a>
+          </div>
+          {% if recent_reports %}
+            <div class="d-flex flex-column gap-3">
+              {% for r in recent_reports %}
+                <div class="p-3 rounded border">
+                  <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                    <span class="font-mono small fw-bold text-muted">REPORT #{{ r.id }}</span>
+                    <span class="status-badge status-{{ r.status|lower }}">{{ r.status }}</span>
+                  </div>
+                  <div class="fw-bold">{{ r.disaster_type }} &mdash; {{ r.location }}</div>
+                  <div class="small text-secondary mb-1">{{ r.created_at.strftime('%b %d, %Y %H:%M') }}</div>
+                  {% if r.admin_remarks %}
+                    <div class="small p-2 rounded bg-light border mt-2">
+                      <strong>Remarks:</strong> {{ r.admin_remarks }}
+                    </div>
+                  {% endif %}
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="empty-state">
+              <i class="bi bi-clipboard-plus"></i>
+              <h3 class="h6 fw-bold mt-2">No Reports Yet</h3>
+              <p class="small text-secondary mb-3">You haven't submitted any disaster reports yet.</p>
+              <a href="{{ url_for('pages.report_page') }}" class="btn btn-sm btn-navy">Submit First Report</a>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

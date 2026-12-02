@@ -1,0 +1,14 @@
+.venv
+venv
+env
+__pycache__
+*.py[cod]
+.pytest_cache
+.env
+.git
+.gitignore
+.vscode
+.idea
+uploads/*
+!uploads/.gitkeep
+.env.docker

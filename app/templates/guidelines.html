@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Safety Guidelines | AegisAlert{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <h1 class="h2 fw-bold mb-1">Disaster Safety Guidelines</h1>
+    <p class="mb-0">Structured Before, During, and After safety protocols for major natural and human-made hazards.</p>
+  </div>
+</section>
+
+<section class="py-5">
+  <div class="container">
+    <div id="guidelinesLoading" class="text-center py-5">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="text-secondary mt-2">Loading safety guidelines...</p>
+    </div>
+
+    <div id="guidelinesWrapper" class="d-none">
+      <ul class="nav nav-pills flex-wrap gap-2 mb-4" id="guidelineTabs" role="tablist"></ul>
+      <div class="tab-content" id="guidelineTabContent"></div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/guidelines.js') }}"></script>
+{% endblock %}

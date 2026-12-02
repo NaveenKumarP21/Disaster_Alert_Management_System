@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+{% block title %}AegisAlert | Disaster Alert &amp; Management System{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+  <div class="container">
+    <div class="row align-items-center gy-4">
+      <div class="col-lg-7">
+        <span class="hero-badge mb-3">
+          <span class="pulse-dot"></span>
+          Emergency Situational Awareness &amp; Coordination
+        </span>
+        <h1 class="display-5 fw-bold mb-3" style="letter-spacing: -0.025em;">
+          Real-Time Disaster Alerts &amp; Community Response
+        </h1>
+        <p class="lead text-light opacity-75 mb-4">
+          Monitor regional hazard warnings, submit verified field incident reports, and access step-by-step
+          safety protocols before, during, and after emergencies.
+        </p>
+        <div class="d-flex flex-wrap gap-3 mb-4">
+          <a href="{{ url_for('pages.alerts_page') }}" class="btn btn-lg btn-danger fw-semibold px-4 shadow-sm">
+            <i class="bi bi-broadcast me-2"></i>View Active Alerts
+          </a>
+          <a href="{{ url_for('pages.report_page') }}" class="btn btn-lg btn-teal fw-semibold px-4">
+            <i class="bi bi-megaphone me-2"></i>Report an Emergency
+          </a>
+          {% if not current_user %}
+            <a href="{{ url_for('pages.login_page') }}" class="btn btn-lg btn-outline-light px-4">
+              Login / Register
+            </a>
+          {% endif %}
+        </div>
+
+        <div class="row g-2 pt-1">
+          <div class="col-4">
+            <div class="hero-stat-tile">
+              <div class="font-mono fs-4 fw-bold text-white">{{ active_alerts|length }}</div>
+              <div class="small text-info">Active Feed</div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="hero-stat-tile">
+              <div class="font-mono fs-4 fw-bold text-white">{{ disaster_types|length }}</div>
+              <div class="small text-info">Hazard Categories</div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="hero-stat-tile">
+              <div class="font-mono fs-4 fw-bold text-white">24/7</div>
+              <div class="small text-info">Reporting Portal</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="hero-telemetry-card p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h6 text-uppercase text-info fw-bold mb-0">
+              <i class="bi bi-telephone-fill me-2"></i>Emergency Response Numbers
+            </h2>
+            <a href="{{ url_for('pages.contacts_page') }}" class="small text-info text-decoration-none">Directory &rarr;</a>
+          </div>
+          <div class="row g-2">
+            {% for contact in primary_contacts %}
+              <div class="col-6">
+                <div class="p-3 rounded bg-dark bg-opacity-50 border border-secondary border-opacity-25 h-100">
+                  <div class="small text-light opacity-75">{{ contact.category }}</div>
+                  <div class="font-mono fs-2 fw-bold text-white">{{ contact.phone_number }}</div>
+                  <div class="small text-info text-truncate">{{ contact.name }}</div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+          <p class="small text-warning mt-3 mb-0">
+            <i class="bi bi-exclamation-circle me-1"></i>
+            Verify emergency numbers for your deployment location.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Current Active Disaster Alerts -->
+<section class="py-5">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+      <div>
+        <span class="text-uppercase text-danger fw-bold small">Live Demonstration Feed</span>
+        <h2 class="h3 fw-bold mb-0">Current Active Disaster Alerts</h2>
+      </div>
+      <a href="{{ url_for('pages.alerts_page') }}" class="btn btn-navy btn-sm fw-semibold px-3">
+        Open Alert Dashboard <i class="bi bi-arrow-right ms-1"></i>
+      </a>
+    </div>
+
+    {% if active_alerts %}
+      <div class="row g-4">
+        {% for alert in active_alerts %}
+          <div class="col-md-6">
+            <div class="card-modern card-hover h-100 p-4 alert-accent-{{ alert.severity|lower }}">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <div class="d-flex align-items-center gap-2">
+                  <span class="severity-badge severity-{{ alert.severity|lower }}">{{ alert.severity }}</span>
+                  <span class="badge bg-light text-dark border">{{ alert.disaster_type }}</span>
+                </div>
+                <span class="status-badge status-{{ alert.status|lower }}">{{ alert.status }}</span>
+              </div>
+              <h3 class="h5 fw-bold mb-2">
+                <a href="{{ url_for('pages.alert_detail_page', alert_id=alert.id) }}" class="text-decoration-none text-dark stretched-link">
+                  {{ alert.title }}
+                </a>
+              </h3>
+              <div class="d-flex flex-wrap gap-3 small text-secondary mb-3">
+                <span><i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ alert.location }}</span>
+                <span><i class="bi bi-clock me-1"></i>{{ alert.occurred_at.strftime('%b %d, %Y %H:%M') }}</span>
+              </div>
+              <p class="text-secondary small mb-3">
+                {{ alert.description[:150] }}{% if alert.description|length > 150 %}...{% endif %}
+              </p>
+              <div class="d-flex justify-content-between align-items-center small text-muted border-top pt-2">
+                <span class="font-mono">ALERT #{{ alert.id }}</span>
+                <span class="text-primary fw-semibold">Inspect Details &rarr;</span>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <i class="bi bi-check-circle text-success"></i>
+        <h3 class="h5 fw-bold mt-2">No Active Alerts</h3>
+        <p class="text-secondary mb-0">There are currently no active alerts in the demonstration feed.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- Disaster Categories -->
+<section class="py-5 bg-white border-top border-bottom">
+  <div class="container">
+    <div class="text-center mb-4">
+      <span class="text-uppercase text-primary fw-bold small">Hazard Categories</span>
+      <h2 class="h3 fw-bold">Explore Alerts by Disaster Type</h2>
+      <p class="text-secondary mb-0">Select any hazard category to jump directly to filtered alerts.</p>
+    </div>
+    <div class="row g-3 justify-content-center">
+      {% set cat_icons = {
+        'Flood': ('bi-water', 'text-info'),
+        'Earthquake': ('bi-activity', 'text-warning'),
+        'Cyclone': ('bi-tornado', 'text-primary'),
+        'Fire Emergency': ('bi-fire', 'text-danger'),
+        'Landslide': ('bi-cone-striped', 'text-warning'),
+        'Other': ('bi-shield-exclamation', 'text-secondary')
+      } %}
+      {% for dtype in disaster_types %}
+        {% set icon_pair = cat_icons.get(dtype, ('bi-shield-exclamation', 'text-primary')) %}
+        <div class="col-6 col-md-4 col-lg-2">
+          <a href="{{ url_for('pages.alerts_page', type=dtype) }}" class="text-decoration-none">
+            <div class="card-modern card-hover p-3 text-center h-100">
+              <div class="fs-2 {{ icon_pair[1] }} mb-2">
+                <i class="bi {{ icon_pair[0] }}"></i>
+              </div>
+              <div class="fw-bold text-dark small">{{ dtype }}</div>
+            </div>
+          </a>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Safety Tips Preview & Community Reporting CTA -->
+<section class="py-5">
+  <div class="container">
+    <div class="row g-4 align-items-stretch">
+      <div class="col-lg-7">
+        <div class="card-modern p-4 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+              <span class="text-uppercase fw-bold small" style="color: var(--teal-600);">Preparedness Protocols</span>
+              <h2 class="h4 fw-bold mb-0">Essential Safety Tips</h2>
+            </div>
+            <a href="{{ url_for('pages.guidelines_page') }}" class="btn btn-sm btn-outline-primary fw-semibold">Full Guide &rarr;</a>
+          </div>
+          <div class="row g-3">
+            {% for g in guidelines[:4] %}
+              <div class="col-sm-6">
+                <div class="p-3 rounded bg-light h-100 border">
+                  <div class="fw-bold text-dark mb-1">
+                    <i class="bi bi-shield-check text-success me-1"></i>{{ g.disaster_type }}
+                  </div>
+                  <p class="small text-secondary mb-0">{{ g.summary }}</p>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="card-modern p-4 h-100 text-white border-0" style="background: linear-gradient(135deg, var(--navy-950), var(--navy-800));">
+          <span class="badge bg-info text-dark align-self-start mb-2">Citizen Participation</span>
+          <h2 class="h4 fw-bold mb-2">Submit Field Incident Reports</h2>
+          <p class="text-light opacity-75 mb-4">
+            Spot rising floodwater, downed power lines, landslides, or structural fires? Report incidents with location, timestamp, and photo evidence for admin verification.
+          </p>
+          <div class="mt-auto">
+            {% if current_user %}
+              <a href="{{ url_for('pages.report_page') }}" class="btn btn-teal fw-semibold w-100 py-2">
+                <i class="bi bi-plus-circle me-2"></i>Open Disaster Reporting Portal
+              </a>
+            {% else %}
+              <div class="d-grid gap-2">
+                <a href="{{ url_for('pages.register_page') }}" class="btn btn-teal fw-semibold py-2">
+                  <i class="bi bi-person-plus me-2"></i>Register Citizen Account
+                </a>
+                <a href="{{ url_for('pages.login_page') }}" class="btn btn-outline-light py-2">
+                  <i class="bi bi-box-arrow-in-right me-2"></i>Sign In to Existing Account
+                </a>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

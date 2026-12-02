@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Report a Disaster | AegisAlert{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <h1 class="h2 fw-bold mb-1">Report a Disaster or Emergency</h1>
+    <p class="mb-0">Submit field observations to emergency administrators and track your report status.</p>
+  </div>
+</section>
+
+<section class="py-5">
+  <div class="container">
+    <div class="row g-4">
+      <!-- Report Form -->
+      <div class="col-lg-5">
+        <div class="card-modern p-4">
+          <h2 class="h5 fw-bold mb-3"><i class="bi bi-send-plus text-primary me-2"></i>Submit Incident Report</h2>
+          <div id="reportFormFeedback" class="alert d-none" role="alert"></div>
+
+          <form id="disasterReportForm" enctype="multipart/form-data" novalidate>
+            <div class="mb-3">
+              <label for="reportDisasterType" class="form-label fw-semibold">Disaster Type <span class="text-danger">*</span></label>
+              <select class="form-select" id="reportDisasterType" name="disaster_type" required>
+                <option value="">Select disaster category...</option>
+                {% for dtype in disaster_types %}
+                  <option value="{{ dtype }}">{{ dtype }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="mb-3">
+              <label for="reportLocation" class="form-label fw-semibold">Affected Location <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" id="reportLocation" name="location"
+                     placeholder="e.g., Riverton Main Bridge, Sector 3" maxlength="200" required>
+            </div>
+
+            <div class="mb-3">
+              <label for="reportDateTime" class="form-label fw-semibold">Date and Time Observed <span class="text-danger">*</span></label>
+              <input type="datetime-local" class="form-control" id="reportDateTime" name="reported_at" required>
+            </div>
+
+            <div class="mb-3">
+              <label for="reportDescription" class="form-label fw-semibold">Incident Description <span class="text-danger">*</span></label>
+              <textarea class="form-control" id="reportDescription" name="description" rows="4"
+                        placeholder="Describe severity, road closures, number of people affected, or immediate hazards..." required></textarea>
+            </div>
+
+            <div class="mb-4">
+              <label for="reportImage" class="form-label fw-semibold">Optional Photo Evidence</label>
+              <input type="file" class="form-control" id="reportImage" name="image"
+                     accept=".png,.jpg,.jpeg,.webp,.gif">
+              <div class="form-text">Accepted formats: PNG, JPG, JPEG, WEBP, GIF (max 5 MB).</div>
+            </div>
+
+            <button type="submit" id="submitReportBtn" class="btn btn-navy w-100 fw-semibold py-2">
+              <i class="bi bi-check2-circle me-2"></i>Submit Report
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- User's Submitted Reports -->
+      <div class="col-lg-7">
+        <div class="card-modern p-4 h-100">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="h5 fw-bold mb-0"><i class="bi bi-clock-history me-2" style="color: var(--teal-600);"></i>Recent Submitted Reports</h2>
+            <div class="d-flex gap-2">
+              <a href="{{ url_for('pages.my_reports_page') }}" class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-table me-1"></i>Full My Reports Page
+              </a>
+              <button type="button" id="refreshMyReportsBtn" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+              </button>
+            </div>
+          </div>
+
+          <div id="myReportsLoading" class="text-center py-4">
+            <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+            <span class="ms-2 text-secondary small">Loading your reports...</span>
+          </div>
+
+          <div id="myReportsList" class="d-flex flex-column gap-3 d-none"></div>
+
+          <div id="myReportsEmpty" class="empty-state d-none">
+            <i class="bi bi-clipboard-check"></i>
+            <h3 class="h6 fw-bold mt-2">No Reports Submitted Yet</h3>
+            <p class="small text-secondary mb-0">Reports you submit will appear here with live approval status.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/report.js') }}"></script>
+{% endblock %}
